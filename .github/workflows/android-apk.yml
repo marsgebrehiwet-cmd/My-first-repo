@@ -1,0 +1,65 @@
+# Builds the Caisse Claire Android app (.apk) on GitHub's servers and publishes it as a Release.
+# Runs on every push to the caisse-claire branch, or by hand: Actions → "Android APK" → Run workflow.
+name: Android APK
+
+on:
+  push:
+    branches: [caisse-claire]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Optional: set these in Settings → Secrets and variables → Actions → Variables to connect the shared backend.
+      # Without them the app opens in demo mode.
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install
+        run: npm install
+
+      - name: Check
+        run: |
+          npx tsc --noEmit
+          npm test
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build the APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Name the file
+        run: cp android/app/build/outputs/apk/release/app-release.apk CaisseClaire-${{ github.run_number }}.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CaisseClaire-apk
+          path: CaisseClaire-*.apk
+
+      - name: Publish as a Release (download link for phones)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-${{ github.run_number }}" CaisseClaire-${{ github.run_number }}.apk \
+            --title "Caisse Claire Android ${{ github.run_number }}" \
+            --notes "Open this page on the Android phone, tap the .apk file, then allow installing from this source." \
+            --target "${{ github.sha }}"

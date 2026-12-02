@@ -1,0 +1,5 @@
+{
+ "NSCameraUsageDescription": "The camera is used to scan petty-cash receipts and invoices.",
+ "NSPhotoLibraryUsageDescription": "Photos are used to import receipts you have already photographed.",
+ "CFBundleDisplayName": "Caisse Claire"
+}
