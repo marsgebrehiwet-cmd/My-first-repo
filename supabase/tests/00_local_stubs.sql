@@ -1,0 +1,10 @@
+create role authenticated nologin; create role anon nologin;
+create schema auth; create table auth.users(id uuid primary key, email text);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true),''),'{}')::jsonb $$;
+grant usage on schema auth to authenticated; grant execute on all functions in schema auth to authenticated;
+create schema storage; create table storage.buckets(id text primary key,name text,public bool,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text);
+create function storage.foldername(name text) returns text[] language sql as $$ select (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1] $$;
+alter table storage.objects enable row level security; grant usage on schema storage to authenticated; grant select,insert,update,delete on storage.objects to authenticated;
+insert into auth.users values ('00000000-0000-0000-0000-00000000000a','adj@mr.lu'),('00000000-0000-0000-0000-00000000000b','edu@mr.lu'),('00000000-0000-0000-0000-00000000000c','boss@mr.lu'),('00000000-0000-0000-0000-00000000000d','stranger@x.lu');

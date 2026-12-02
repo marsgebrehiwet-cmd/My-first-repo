@@ -1,0 +1,394 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4C1C35CE37BB3CB9481965E4 /* CaisseClaireApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E920439A1CDE6643DF29EFB /* CaisseClaireApp.swift */; };
+		700646843994ED352A8430B8 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 416B256472CB35A71DD1CEDF /* Config.swift */; };
+		B0C29E9896F64EAC1AABA5C5 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19976689D3EC701BD0301E5F /* AppModel.swift */; };
+		449E6893A0D5AC9B0E0BBF16 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4491D744BDFE3FBAE987CDC /* L10n.swift */; };
+		8B58C7075918A7D8E855AFFC /* Ledger.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEDB1839DB7E0D80141421ED /* Ledger.swift */; };
+		27432BCC72606DB22303A67F /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74DA2A0130C889B1E7FD279B /* Models.swift */; };
+		F182FAD9D9F3FA2BD3B880F0 /* Scanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13448F0E2CB09D6CFE2795B /* Scanner.swift */; };
+		D0B018332C9D645A51A7912D /* DetailViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 237FD2E189E9497B101B3ECC /* DetailViews.swift */; };
+		E56CD7F13FA9B9EF036F9176 /* Forms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F0C2E7C0278BEC71076EE0 /* Forms.swift */; };
+		B9000DBFB3AA50B8438396BD /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CB63D3EAE07574D43AC271B /* OverviewView.swift */; };
+		0B61F89F5F7642D309B9FE39 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E96F1EF36D933DC535A0943 /* RootView.swift */; };
+		6D91C30557A6C107555A1FED /* TabsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3F35C4BE37C8D813A3D1CE8 /* TabsViews.swift */; };
+		9B4B71A4B4DB8D1AD3B1FC9D /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5845E16DD251B1A3E9ACEAC7 /* Theme.swift */; };
+		EE73291B58A027125F27B946 /* strings.json in Resources */ = {isa = PBXBuildFile; fileRef = 15D7359CDC78F0FC4A857F44 /* strings.json */; };
+		89680AB20F8FE6A257BB5206 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3C71F2861381430A0A651537 /* Assets.xcassets */; };
+		A11A09B623D2B3CCD076EBA0 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C86606757C26802B34A4B689 /* PrivacyInfo.xcprivacy */; };
+		B47580969390B9AB59D57D20 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 02A5C8E1EACCDAD90EC762D1 /* InfoPlist.strings */; };
+		D2538B2B3305074F37095C30 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 869F65799D0CC330698782DB /* Supabase */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		2201F6926F93AAFE9D8205FE /* CaisseClaire.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CaisseClaire.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2E920439A1CDE6643DF29EFB /* CaisseClaireApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CaisseClaireApp.swift"; sourceTree = "<group>"; };
+		416B256472CB35A71DD1CEDF /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Config.swift"; sourceTree = "<group>"; };
+		19976689D3EC701BD0301E5F /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel.swift"; sourceTree = "<group>"; };
+		A4491D744BDFE3FBAE987CDC /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "L10n.swift"; sourceTree = "<group>"; };
+		EEDB1839DB7E0D80141421ED /* Ledger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Ledger.swift"; sourceTree = "<group>"; };
+		74DA2A0130C889B1E7FD279B /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models.swift"; sourceTree = "<group>"; };
+		A13448F0E2CB09D6CFE2795B /* Scanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Scanner.swift"; sourceTree = "<group>"; };
+		237FD2E189E9497B101B3ECC /* DetailViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DetailViews.swift"; sourceTree = "<group>"; };
+		74F0C2E7C0278BEC71076EE0 /* Forms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Forms.swift"; sourceTree = "<group>"; };
+		3CB63D3EAE07574D43AC271B /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OverviewView.swift"; sourceTree = "<group>"; };
+		6E96F1EF36D933DC535A0943 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RootView.swift"; sourceTree = "<group>"; };
+		A3F35C4BE37C8D813A3D1CE8 /* TabsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TabsViews.swift"; sourceTree = "<group>"; };
+		5845E16DD251B1A3E9ACEAC7 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme.swift"; sourceTree = "<group>"; };
+		15D7359CDC78F0FC4A857F44 /* strings.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "strings.json"; sourceTree = "<group>"; };
+		3C71F2861381430A0A651537 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		C86606757C26802B34A4B689 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		2539E87A7D7C16A989292545 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
+		905E362D0BBFC4CE9FFED98F /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		C923D433B052FF48C95A3D3A /* lb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = lb; path = lb.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		67B295B51DBF985E81F2D5C8 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		0C9CFBF58ED03404A84E40F2 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		188DDD0BCF9FD45BE5533D83 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D2538B2B3305074F37095C30 /* Supabase in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		F65917308E46792F66DE3FDD /* App */ = {
+			isa = PBXGroup;
+			children = (
+				2E920439A1CDE6643DF29EFB,
+				416B256472CB35A71DD1CEDF,
+			);
+			path = App; sourceTree = "<group>";
+		};
+		ECE4F7101055A50AD0D7E965 /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				19976689D3EC701BD0301E5F,
+				A4491D744BDFE3FBAE987CDC,
+				EEDB1839DB7E0D80141421ED,
+				74DA2A0130C889B1E7FD279B,
+			);
+			path = Model; sourceTree = "<group>";
+		};
+		B4373B57FCF41BB0C9F07FBA /* Scanner */ = {
+			isa = PBXGroup;
+			children = (
+				A13448F0E2CB09D6CFE2795B,
+			);
+			path = Scanner; sourceTree = "<group>";
+		};
+		820EF62CADFCC56B9389F6FE /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				237FD2E189E9497B101B3ECC,
+				74F0C2E7C0278BEC71076EE0,
+				3CB63D3EAE07574D43AC271B,
+				6E96F1EF36D933DC535A0943,
+				A3F35C4BE37C8D813A3D1CE8,
+				5845E16DD251B1A3E9ACEAC7,
+			);
+			path = Views; sourceTree = "<group>";
+		};
+		018A6529CC39067DFBE13D21 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				15D7359CDC78F0FC4A857F44,
+				3C71F2861381430A0A651537,
+				C86606757C26802B34A4B689,
+				02A5C8E1EACCDAD90EC762D1,
+			);
+			path = Resources; sourceTree = "<group>";
+		};
+		2E9F23728E07EF624D63EA98 /* CaisseClaire */ = {
+			isa = PBXGroup;
+			children = (
+				F65917308E46792F66DE3FDD,
+				ECE4F7101055A50AD0D7E965,
+				B4373B57FCF41BB0C9F07FBA,
+				820EF62CADFCC56B9389F6FE,
+				018A6529CC39067DFBE13D21,
+				2539E87A7D7C16A989292545,
+			);
+			path = CaisseClaire; sourceTree = "<group>";
+		};
+		137F44C301F3D4487D9488A2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2201F6926F93AAFE9D8205FE,
+			);
+			name = Products; sourceTree = "<group>";
+		};
+		4AAE9EE357ED9106F1ABF398 /* main */ = {
+			isa = PBXGroup;
+			children = (
+				2E9F23728E07EF624D63EA98,
+				137F44C301F3D4487D9488A2,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		42AEFBAE01D2DFD981F7DA7D /* CaisseClaire */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1FE0E75410BBBB0E5DE5E9B5 /* Build configuration list for PBXNativeTarget "CaisseClaire" */;
+			buildPhases = (
+				70AFFA3CC10687CEED98F05A /* Sources */,
+				188DDD0BCF9FD45BE5533D83 /* Frameworks */,
+				9F82B2C6D1A44F78A245A615 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CaisseClaire;
+			packageProductDependencies = (
+				869F65799D0CC330698782DB /* Supabase */,
+			);
+			productName = CaisseClaire;
+			productReference = 2201F6926F93AAFE9D8205FE /* CaisseClaire.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					42AEFBAE01D2DFD981F7DA7D = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = 4DC842AFD6F1146FD0D47CEA /* Build configuration list for PBXProject "CaisseClaire" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = fr;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				fr,
+				lb,
+				de,
+				en,
+				Base,
+			);
+			mainGroup = 4AAE9EE357ED9106F1ABF398;
+			packageReferences = (
+				A46A1BCE0B67C45BEC8F435B /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
+			productRefGroup = 137F44C301F3D4487D9488A2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				42AEFBAE01D2DFD981F7DA7D /* CaisseClaire */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		9F82B2C6D1A44F78A245A615 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EE73291B58A027125F27B946 /* strings.json in Resources */,
+				89680AB20F8FE6A257BB5206 /* Assets.xcassets in Resources */,
+				A11A09B623D2B3CCD076EBA0 /* PrivacyInfo.xcprivacy in Resources */,
+				B47580969390B9AB59D57D20 /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		70AFFA3CC10687CEED98F05A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4C1C35CE37BB3CB9481965E4 /* CaisseClaireApp.swift in Sources */,
+				700646843994ED352A8430B8 /* Config.swift in Sources */,
+				B0C29E9896F64EAC1AABA5C5 /* AppModel.swift in Sources */,
+				449E6893A0D5AC9B0E0BBF16 /* L10n.swift in Sources */,
+				8B58C7075918A7D8E855AFFC /* Ledger.swift in Sources */,
+				27432BCC72606DB22303A67F /* Models.swift in Sources */,
+				F182FAD9D9F3FA2BD3B880F0 /* Scanner.swift in Sources */,
+				D0B018332C9D645A51A7912D /* DetailViews.swift in Sources */,
+				E56CD7F13FA9B9EF036F9176 /* Forms.swift in Sources */,
+				B9000DBFB3AA50B8438396BD /* OverviewView.swift in Sources */,
+				0B61F89F5F7642D309B9FE39 /* RootView.swift in Sources */,
+				6D91C30557A6C107555A1FED /* TabsViews.swift in Sources */,
+				9B4B71A4B4DB8D1AD3B1FC9D /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		02A5C8E1EACCDAD90EC762D1 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				905E362D0BBFC4CE9FFED98F /* fr */,
+				C923D433B052FF48C95A3D3A /* lb */,
+				67B295B51DBF985E81F2D5C8 /* de */,
+				0C9CFBF58ED03404A84E40F2 /* en */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		2070541AE2B27379607EB49B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		885FC5819A98A6064F41A7E0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		498943FA0C8E719B1F3BEECF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CaisseClaire/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = lu.caisseclaire.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		18E61A0650A4D59AE1CB0875 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CaisseClaire/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = lu.caisseclaire.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4DC842AFD6F1146FD0D47CEA /* Build configuration list for PBXProject "CaisseClaire" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2070541AE2B27379607EB49B /* Debug */,
+				885FC5819A98A6064F41A7E0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1FE0E75410BBBB0E5DE5E9B5 /* Build configuration list for PBXNativeTarget "CaisseClaire" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				498943FA0C8E719B1F3BEECF /* Debug */,
+				18E61A0650A4D59AE1CB0875 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A46A1BCE0B67C45BEC8F435B /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.20.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		869F65799D0CC330698782DB /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A46A1BCE0B67C45BEC8F435B /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}

@@ -1,0 +1,53 @@
+name: Build iOS app (.ipa)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, caisse-claire-app]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app || true
+
+      - name: Insert Supabase settings (from repository secrets, if set)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            sed -i '' "s|https://YOUR-PROJECT.supabase.co|$SUPABASE_URL|" ios/CaisseClaire/App/Config.swift
+            sed -i '' "s|YOUR-ANON-KEY|$SUPABASE_ANON_KEY|" ios/CaisseClaire/App/Config.swift
+          else
+            echo "::warning::SUPABASE_URL / SUPABASE_ANON_KEY secrets not set; the app will show its 'not configured' screen."
+          fi
+
+      - name: Generate Xcode project (with shared scheme)
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen
+
+      - name: Build (unsigned, for device)
+        run: |
+          cd ios
+          xcodebuild -project CaisseClaire.xcodeproj -scheme CaisseClaire \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package .ipa
+        run: |
+          cd ios
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/CaisseClaire.app Payload/
+          zip -qry CaisseClaire-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CaisseClaire-unsigned-ipa
+          path: ios/CaisseClaire-unsigned.ipa
