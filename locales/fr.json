@@ -1,0 +1,5 @@
+{
+ "NSCameraUsageDescription": "L'appareil photo sert à scanner les reçus et factures de la petite caisse.",
+ "NSPhotoLibraryUsageDescription": "Les photos servent à importer des reçus déjà photographiés.",
+ "CFBundleDisplayName": "Caisse Claire"
+}

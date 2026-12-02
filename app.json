@@ -1,0 +1,79 @@
+{
+  "expo": {
+    "name": "Caisse Claire",
+    "slug": "caisse-claire",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "lu.caisseclaire.app",
+      "supportsTablet": true,
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "fr",
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleLocalizations": [
+          "fr",
+          "lb",
+          "de",
+          "en"
+        ]
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          }
+        ]
+      }
+    },
+    "android": {
+      "package": "lu.caisseclaire.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#c8102e"
+      },
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "L'appareil photo sert à scanner les reçus et factures de la petite caisse.",
+          "photosPermission": "Les photos servent à importer des reçus déjà photographiés.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "description": "Petty-cash book for childcare structures: advances, receipts, change, counts, receipt scanner and AI assistant. FR/LB/DE/EN.",
+    "locales": {
+      "fr": "./locales/fr.json",
+      "de": "./locales/de.json",
+      "lb": "./locales/lb.json",
+      "en": "./locales/en.json"
+    },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#c8102e"
+    }
+  }
+}
