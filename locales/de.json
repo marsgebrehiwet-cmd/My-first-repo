@@ -1,5 +1,7 @@
 {
- "NSCameraUsageDescription": "Die Kamera wird zum Scannen von Belegen und Rechnungen der Handkasse verwendet.",
- "NSPhotoLibraryUsageDescription": "Fotos werden verwendet, um bereits fotografierte Belege zu importieren.",
- "CFBundleDisplayName": "Caisse Claire"
+ "ios": {
+  "NSCameraUsageDescription": "Die Kamera wird zum Scannen von Belegen und Rechnungen der Handkasse verwendet.",
+  "NSPhotoLibraryUsageDescription": "Fotos werden verwendet, um bereits fotografierte Belege zu importieren.",
+  "CFBundleDisplayName": "Caisse Claire"
+ }
 }
