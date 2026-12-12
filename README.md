@@ -1,6 +1,6 @@
 # Caisse Claire for iPhone
 
-A native SwiftUI app for petty cash in a Maison Relais: cash advances to educators, receipts (factures), change returned, reimbursements, cash counts, a receipt scanner, and Clara, the AI assistant. French by default, with Lëtzebuergesch, Deutsch and English.
+A native SwiftUI app for petty cash in a Restaurant and  Shops: cash advances to educators, receipts (factures), change returned, reimbursements, cash counts, a receipt scanner, and Clara, the AI assistant. French by default, with Lëtzebuergesch, Deutsch and English.
 
 The app needs its own small backend because it no longer runs inside Claude:
 
