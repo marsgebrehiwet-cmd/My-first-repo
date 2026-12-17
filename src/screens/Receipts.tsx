@@ -15,7 +15,7 @@ export function ReceiptImage({ receipt, height = 180, fit, localUri }: { receipt
   return (
     <View style={{ height, backgroundColor: C.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       {isImg && url ? <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode={fit ? 'contain' : 'cover'} accessibilityLabel={st.t('t_rc')} />
-        : isImg && receipt.storage_path !== 'demo/1.jpg' ? <ActivityIndicator /> : <Text style={{ fontSize: 34, color: C.mut }}>{isImg ? '🧾' : 'PDF'}</Text>}
+        : isImg && !receipt.storage_path.startsWith('demo/sample') ? <ActivityIndicator /> : <Text style={{ fontSize: 34, color: C.mut }}>{isImg ? '🧾' : 'PDF'}</Text>}
     </View>
   );
 }

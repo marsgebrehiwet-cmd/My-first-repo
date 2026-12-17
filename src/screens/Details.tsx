@@ -18,8 +18,8 @@ export function EntryDetail({ tx }: { tx: Tx }) {
   const r = (k: string, v: string) => rows.push([t(k), v]);
   r('d_type', t('ty_' + x.type) + (x.voided ? t('d_voided') : ''));
   r('d_date', l.day(x.date));
-  if (x.person) r('d_code', x.person);
-  if (x.activity) r('d_act', x.activity);
+  if (x.person) r(x.type === 'shift' || x.type === 'refund' ? 'f_cashier' : x.type === 'cod' ? 'f_driver' : 'd_code', x.person);
+  if (x.activity) r(x.type === 'bill' ? 'f_supplier' : x.type === 'shift' ? 'f_till' : x.type === 'cod' ? 'f_ref' : 'd_act', x.activity);
   if (x.cat) r('d_cat', l.category(x.cat));
   if (x.type === 'topup' || x.type === 'reimburse') r('d_amount', l.eur(x.amount ?? 0));
   if (x.type === 'advance') {
@@ -27,6 +27,25 @@ export function EntryDetail({ tx }: { tx: Tx }) {
     r('d_status', x.status === 'settled' ? t('d_settled', { d: l.day(x.settle_date) }) : t('d_open'));
     if (x.status === 'settled') { r('d_receipts', l.eur(x.spent ?? 0)); r('d_change', l.eur(x.change_returned ?? 0)); if (x.reimb) r('d_paidback', l.eur(x.reimb)); r('d_gap', l.eur(x.gap ?? 0)); }
   }
+  if (['sale', 'expense', 'refund', 'deposit', 'withdrawal'].includes(x.type)) r('d_amount', l.eur(x.amount ?? 0));
+  if (x.type === 'bill') {
+    r('d_amount', l.eur(x.amount ?? 0)); if (x.due_date) r('d_due', l.day(x.due_date) + ' ' + x.due_date.slice(0, 4));
+    r('d_status', x.status === 'settled' ? t('d_paid', { d: l.day(x.settle_date), m: t(x.method === 'cash' ? 'm_cash' : 'm_bank') }) : t('d_unpaid'));
+  }
+  if (x.type === 'cod') {
+    r('d_to_collect', l.eur(x.amount ?? 0));
+    r('d_status', x.status === 'settled' ? t('d_handed', { d: l.day(x.settle_date) }) : t('d_with_driver'));
+    if (x.status === 'settled') { r('d_counted', l.eur(x.counted ?? 0)); r('d_diff', l.eur(x.diff ?? 0)); }
+  }
+  if (x.type === 'shift') {
+    r('d_float', l.eur(x.given ?? 0));
+    r('d_status', x.status === 'settled' ? t('d_closed', { d: l.day(x.settle_date) }) : t('d_till_open'));
+    if (x.status === 'settled') {
+      r('z_cash', l.eur(x.amount ?? 0)); r('z_card', l.eur(x.card ?? 0)); if (x.drops) r('f_drops', l.eur(x.drops));
+      r('d_expected', l.eur(x.expected ?? 0)); r('d_counted', l.eur(x.counted ?? 0)); r('z_overshort', l.eur(x.diff ?? 0));
+    }
+  }
+  if (x.shift_id) { const sh = st.tx.find((y) => y.id === x.shift_id); if (sh) r('f_shift', `${sh.activity} · ${sh.person}`); }
   if (x.type === 'count') { r('d_book', l.eur(x.expected ?? 0)); r('d_counted', l.eur(x.counted ?? 0)); r('d_diff', l.eur(x.diff ?? 0)); r('d_adjusted', t(x.adjust ? 'yes' : 'no')); }
   if (x.receipt_no) r('d_recno', x.receipt_no);
   if (x.note) r('d_note', x.note);
@@ -40,6 +59,9 @@ export function EntryDetail({ tx }: { tx: Tx }) {
       {!x.voided && st.canWrite ? (
         <View style={{ gap: 10 }}>
           {x.type === 'advance' && x.status !== 'settled' ? <Btn kind="primary" title={t('settle_this')} onPress={() => st.setSheet({ kind: 'settle', tx: x })} /> : null}
+          {x.type === 'shift' && x.status !== 'settled' ? <Btn kind="primary" title={t('a_close')} onPress={() => st.setSheet({ kind: 'shiftClose', tx: x })} /> : null}
+          {x.type === 'cod' && x.status !== 'settled' ? <Btn kind="primary" title={t('a_handin')} onPress={() => st.setSheet({ kind: 'codSettle', tx: x })} /> : null}
+          {x.type === 'bill' && x.status !== 'settled' ? <Btn kind="primary" title={t('a_pay')} onPress={() => st.setSheet({ kind: 'billPay', tx: x })} /> : null}
           {voiding ? (
             <>
               <Field label={t('void_why')} value={reason} onChange={setReason} />

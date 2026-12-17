@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BUSINESS_TYPES, BusinessType } from '../business';
 import { LANGS } from '../i18n';
+import { typeOf } from '../ledger';
 import { useStore } from '../store';
 import { Btn, C, Card, Field, Logo, Segmented, Tag, s } from '../ui';
 
@@ -67,26 +69,55 @@ export function Structures() {
   const { t } = st;
   const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
+  const [type, setType] = useState<BusinessType>('shop');
   const [error, setError] = useState<string | null>(null);
   return (
     <ScrollView style={{ backgroundColor: '#fff' }} contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20 }}>
-      <Text style={[s.h1, { marginBottom: 16 }]}>{t('st_t')}</Text>
+      <Text style={[s.h1, { marginBottom: 6 }]}>{t('st_t')}</Text>
+      {st.demo ? <Text style={[s.mut, { marginBottom: 14 }]}>{t('demo_pick')}</Text> : <View style={{ height: 10 }} />}
       <Card>
         {st.structures.length === 0 ? <><Text>{t('st_none')}</Text><Text style={s.mut}>{t('st_wait')}</Text></> : null}
         {st.structures.map((x) => (
           <Pressable key={x.id} accessibilityRole="button" onPress={() => st.select(x)} style={[s.row, { paddingVertical: 12, justifyContent: 'space-between' }]}>
-            <Text style={{ fontSize: 17, fontWeight: '600', color: C.ink, flex: 1 }}>{x.name}</Text>
+            <Text style={{ fontSize: 22, width: 30, textAlign: 'center' }}>{TYPE_ICON[typeOf(x)]}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 17, fontWeight: '600', color: C.ink }}>{x.name}</Text>
+              <Text style={s.mut}>{t('bt_' + typeOf(x))}</Text>
+            </View>
             {st.roles[x.id] ? <Tag text={t('role_' + st.roles[x.id])} /> : null}
           </Pressable>
         ))}
         <Btn title={t('refresh')} small onPress={st.reloadStructures} />
       </Card>
       <Card title={t('st_create')}>
-        <Field label={t('f_site')} value={name} onChange={setName} placeholder={t('st_name_ph')} />
+        <Text style={s.label}>{t('f_btype')}</Text>
+        <TypePicker value={type} onChange={setType} />
+        <Field label={t('f_site')} value={name} onChange={setName} placeholder={t('st_name_ph@' + type)} />
         {error ? <Text style={{ color: C.red }}>{error}</Text> : null}
-        <Btn title={t('st_create')} kind="primary" disabled={!name.trim()} onPress={async () => { try { await st.createStructure(name); } catch (e) { setError(st.errorText(e)); } }} />
+        <Btn title={t('st_create')} kind="primary" disabled={!name.trim()} onPress={async () => { try { await st.createStructure(name, type); } catch (e) { setError(st.errorText(e)); } }} />
       </Card>
       <Btn title={t('signout')} kind="danger" onPress={st.signOut} />
     </ScrollView>
+  );
+}
+
+export const TYPE_ICON: Record<BusinessType, string> = { childcare: '🧸', shop: '🏪', supermarket: '🛒', logistics: '🚚', office: '🏢' };
+
+/** Business type cards: each one turns on the matching modules. */
+export function TypePicker({ value, onChange }: { value: BusinessType; onChange: (v: BusinessType) => void }) {
+  const { t } = useStore();
+  return (
+    <View style={{ gap: 8, marginVertical: 8, marginBottom: 14 }}>
+      {BUSINESS_TYPES.map((b) => (
+        <Pressable key={b} accessibilityRole="radio" accessibilityState={{ selected: value === b }} onPress={() => onChange(b)}
+          style={[s.row, { padding: 12, borderRadius: 12, borderWidth: 2, borderColor: value === b ? C.red : C.line, backgroundColor: value === b ? C.chip : '#fff' }]}>
+          <Text style={{ fontSize: 24, width: 34, textAlign: 'center' }}>{TYPE_ICON[b]}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: '800', color: C.ink }}>{t('bt_' + b)}</Text>
+            <Text style={s.mut}>{t('bt_' + b + '_s')}</Text>
+          </View>
+        </Pressable>
+      ))}
+    </View>
   );
 }

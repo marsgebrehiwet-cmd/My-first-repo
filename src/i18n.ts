@@ -1,3 +1,4 @@
+import { ALL_CATEGORIES } from './business';
 import strings from './strings.json';
 
 export type Lang = 'fr' | 'lb' | 'de' | 'en';
@@ -55,7 +56,7 @@ export class I18n {
     return `${names[m] ?? ym} ${y}`;
   };
 
-  category = (c?: string | null): string => this.t('cat_' + (['food', 'craft', 'outing', 'transport', 'hygiene', 'other'].includes(c ?? '') ? c : 'other'));
+  category = (c?: string | null): string => this.t('cat_' + (ALL_CATEGORIES.includes(c ?? '') ? c : 'other'));
 }
 
 export const r2 = (n: number) => Math.round(n * 100) / 100;

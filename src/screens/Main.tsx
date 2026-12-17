@@ -2,7 +2,12 @@ import React, { useEffect } from 'react';
 import { Modal, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { pickPhotos, takePhoto } from '../media';
-import { Tab, useStore } from '../store';
+import { TabKey, tabsFor } from '../business';
+import { modsOf } from '../ledger';
+import { useStore } from '../store';
+import { BillForm, BillPayForm, CodForm, CodSettleForm, DaySheet, MoneyForm, ShiftCloseForm, ShiftOpenForm } from './BizForms';
+import { BillsTab, DeliveriesTab, MoreTab, StockTab, TillsTab } from './BizTabs';
+import { BarcodeSheet, MoveForm, ProductSheet } from './StockSheets';
 import { C } from '../ui';
 import { Clara } from './Clara';
 import { EntryDetail, ReceiptDetail, ScanResult } from './Details';
@@ -33,17 +38,17 @@ export function useScan() {
   };
 }
 
-const TABS: { key: Tab; label: string; icon: string }[] = [
-  { key: 'overview', label: 'tab_home', icon: '€' },
-  { key: 'receipts', label: 'tab_receipts', icon: '▤' },
-  { key: 'ledger', label: 'tab_book', icon: '≡' },
-  { key: 'team', label: 'tab_team', icon: '◍' },
-  { key: 'clara', label: 'Clara', icon: '✦' },
-];
+const TAB_INFO: Record<TabKey, { label: string; icon: string }> = {
+  overview: { label: 'tab_home', icon: '€' }, receipts: { label: 'tab_receipts', icon: '▤' }, ledger: { label: 'tab_book', icon: '≡' },
+  team: { label: 'tab_team', icon: '◍' }, clara: { label: 'Clara', icon: '✦' }, tills: { label: 'tab_tills', icon: '⊟' },
+  stock: { label: 'tab_stock', icon: '▦' }, deliveries: { label: 'tab_deliveries', icon: '⇄' }, bills: { label: 'tab_bills', icon: '✉' }, more: { label: 'tab_more', icon: '⋯' },
+};
 
 export function Main() {
   const st = useStore();
   const insets = useSafeAreaInsets();
+  const tabs = tabsFor(modsOf(st.current!));
+  const active: TabKey = tabs.includes(st.tab) ? st.tab : 'more';
   useEffect(() => { if (st.banner) { const id = setTimeout(() => st.setBanner(null), 4000); return () => clearTimeout(id); } }, [st.banner]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -54,10 +59,16 @@ export function Main() {
         {st.tab === 'ledger' && <LedgerTab />}
         {st.tab === 'team' && <TeamTab />}
         {st.tab === 'clara' && <Clara />}
+        {st.tab === 'tills' && <TillsTab />}
+        {st.tab === 'stock' && <StockTab />}
+        {st.tab === 'deliveries' && <DeliveriesTab />}
+        {st.tab === 'bills' && <BillsTab />}
+        {st.tab === 'more' && <MoreTab />}
       </View>
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, paddingBottom: insets.bottom, backgroundColor: '#fff' }}>
-        {TABS.map((x) => {
-          const on = st.tab === x.key;
+        {tabs.map((key) => {
+          const x = { key, ...TAB_INFO[key] };
+          const on = active === x.key;
           return (
             <Pressable key={x.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => st.setTab(x.key)} style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}>
               <Text style={{ fontSize: 18, color: on ? C.red : C.mut }}>{x.icon}</Text>
@@ -90,6 +101,17 @@ function SheetRouter() {
     case 'reimburse': return <ReimburseForm key={sheet.receipt?.id ?? 'new'} preset={sheet.receipt} />;
     case 'entry': return <EntryDetail key={sheet.tx.id} tx={sheet.tx} />;
     case 'receipt': return <ReceiptDetail key={sheet.receipt.id} receipt={sheet.receipt} />;
+    case 'money': return <MoneyForm key={sheet.type} type={sheet.type} shift={sheet.shift} preset={sheet.receipt} />;
+    case 'bill': return <BillForm preset={sheet.receipt} />;
+    case 'billPay': return <BillPayForm key={sheet.tx.id} tx={sheet.tx} />;
+    case 'cod': return <CodForm />;
+    case 'codSettle': return <CodSettleForm key={sheet.tx.id} tx={sheet.tx} />;
+    case 'shiftOpen': return <ShiftOpenForm />;
+    case 'shiftClose': return <ShiftCloseForm key={sheet.tx.id} tx={sheet.tx} />;
+    case 'day': return <DaySheet date={sheet.date} />;
+    case 'product': return <ProductSheet key={(sheet.product?.id ?? 'new') + (sheet.barcode ?? '')} product={sheet.product} barcode={sheet.barcode} />;
+    case 'move': return <MoveForm key={sheet.product.id + sheet.type} product={sheet.product} type={sheet.type} />;
+    case 'barcode': return <BarcodeSheet />;
     case 'scan': return <ScanResult key={sheet.receipt.id} receipt={sheet.receipt} localUri={sheet.localUri} />;
   }
 }

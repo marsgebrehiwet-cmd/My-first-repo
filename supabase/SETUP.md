@@ -11,7 +11,8 @@ Used by both the iPhone/Android app and the native iOS app.
 ### 2. Create the database
 1. Open **SQL Editor → New query**.
 2. Paste all of `supabase/migrations/0001_init.sql` and click **Run**.
-3. Do the same with `supabase/migrations/0002_storage.sql`.
+3. Do the same with `supabase/migrations/0002_storage.sql`, then `supabase/migrations/0003_business.sql` (shops, supermarkets, logistics: tills, stock, supplier invoices, cash on delivery).
+   Already running version 1.0? Just run `0003_business.sql`: existing structures stay Maison Relais and keep all their data.
 
 ### 3. Sign-in by e-mail code (no passwords)
 1. **Authentication → Sign In / Providers → Email**: enabled, "Confirm email" on.

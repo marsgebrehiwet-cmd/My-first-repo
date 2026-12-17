@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { team } from '../ledger';
+import { cashiers, drivers, has, team } from '../ledger';
 import { useStore } from '../store';
 import { C, Card, Tag, s } from '../ui';
 import { MonthPick } from './Overview';
@@ -32,8 +32,20 @@ export function TeamTab() {
           {line('th_adv', r.advanced)}{line('th_spent', r.spent)}{line('th_change', r.changeReturned)}{line('th_paid', r.paidBack)}{line('th_gapc', r.gap, r.gap > 0.004)}
         </Card>
       ))}
-      <Text style={[s.mut, { marginBottom: 8 }]}>{t('team_note')}</Text>
-      <Text style={s.mut}>{t('privacy_note')}</Text>
+      {has(st.current!, 'tills') ? cashiers(st.tx, st.month, st.current?.short_tolerance ?? 0).map((c) => (
+        <Card key={'c' + c.code} title={c.code === cashiers(st.tx, st.month)[0]?.code ? t('h_cashiers', { m: l.month(st.month) }) : undefined}>
+          <View style={[s.row, { flexWrap: 'wrap' }]}><Text style={{ fontSize: 18, fontWeight: '800', color: C.ink, flex: 1 }}>{c.code}</Text>{c.shorts >= 2 ? <Tag text={t('tag_repeat_short', { n: c.shorts })} color={C.red} /> : null}</View>
+          {line('th_sales', c.sales)}{line('th_refunds', c.refunds)}{line('z_overshort', c.overShort, c.overShort < -0.004)}
+        </Card>
+      )) : null}
+      {has(st.current!, 'cod') ? drivers(st.tx, st.month).map((d, i) => (
+        <Card key={'d' + d.code} title={i === 0 ? t('h_drivers', { m: l.month(st.month) }) : undefined}>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{d.code}</Text>
+          {line('th_cod_open', d.openAmount, d.open > 0)}{line('th_cod_in', d.collected)}{line('th_cod_short', d.short, d.short > 0)}
+        </Card>
+      )) : null}
+      <Text style={[s.mut, { marginBottom: 8 }]}>{st.tb('team_note')}</Text>
+      <Text style={s.mut}>{st.tb('privacy_note')}</Text>
     </ScrollView>
   );
 }

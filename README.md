@@ -1,6 +1,28 @@
 # Caisse Claire: one app for iPhone and Android
 
-The petty-cash app for a Maison Relais: cash advances to educators, receipts (factures), change returned, reimbursements, cash counts, a camera receipt scanner, and Clara, the AI assistant. It works in French (default), Lëtzebuergesch, Deutsch and English.
+Cash in and out for any business. It started as the petty-cash app for a Maison Relais (cash advances to educators, receipts, change returned, reimbursements, cash counts, a camera receipt scanner, and Clara, the AI assistant). Version 1.1 adds shops, supermarkets, logistics companies and offices. It works in French (default), Lëtzebuergesch, Deutsch and English.
+
+## Business types (version 1.1)
+
+Each structure picks a type when it is created (change it any time in ⚙︎ Réglages). The type turns on modules and sets the tabs:
+
+| Type | Modules | Tabs |
+|---|---|---|
+| Maison Relais / crèche | advances | Aperçu, Reçus, Livre, Équipe, Clara (unchanged) |
+| Commerce / magasin | tills, stock, supplier invoices, advances | Aperçu, Caisses, Stock, Livre, Plus |
+| Supermarché | same, with higher limits | Aperçu, Caisses, Stock, Livre, Plus |
+| Logistique / transport | cash on delivery, stock, supplier invoices, advances | Aperçu, Livraisons, Stock, Livre, Plus |
+| Entreprise / bureau | supplier invoices, advances | Aperçu, Factures, Reçus, Livre, Plus |
+
+What the modules do, and the problems they catch:
+
+- **Tills and shifts**: open a till with a float, record refunds and paid-outs during the shift, close it with the register's Z totals (cash and card), safe drops and a drawer count. The server computes over/short; a shortage above the tolerance needs a note. Alerts: tills left open, shortages, the same cashier short again and again, refunds above the limit or a high share of one cashier's sales. Daily Z report.
+- **Cash in and out**: cash sales, paid-outs, customer refunds (reason required), bank deposits (slip number required), owner withdrawals. Alerts: cash on site above the limit, no bank deposit for a week, paid-outs without receipts, many cancelled entries.
+- **Stock**: products with barcode (camera scanner), cost, price and minimum stock. Goods received are checked against the supplier's invoice; goods out need a reason (sale, waste, damaged, expired, theft, internal use, transfer, return); shelf counts correct the stock. Alerts: below minimum, expired and expiring goods (first in, first out), goods invoiced but not delivered, shrinkage rate.
+- **Supplier invoices**: due dates, paid in cash (moves the cash book) or by bank, duplicate check. Alerts: due soon and overdue.
+- **Cash on delivery**: drivers collect cash at the door and hand it in at the depot. Alerts: cash held too long, hand-in shortages, per-driver table.
+
+Existing Maison Relais data keeps working unchanged. Database update: run `supabase/migrations/0003_business.sql` once (see `supabase/SETUP.md`).
 
 It is **one codebase** (Expo / React Native, TypeScript) that builds both the **iPhone app and the Android app**. It uses the Supabase backend in `supabase/`: database, permissions, receipt storage and two AI functions. That's the same backend as the native iOS project, so both can run side by side.
 
@@ -8,9 +30,12 @@ It is **one codebase** (Expo / React Native, TypeScript) that builds both the **
 App.tsx              entry point
 src/i18n.ts          FR / LB / DE / EN texts (src/strings.json), money and date formats
 src/ledger.ts        the cash-book rules (same as the web app and the server)
+src/business.ts      business types, modules, categories and tabs
+src/stock.ts         stock on hand, expiry, shrinkage and stock alerts
+src/demo.ts          offline sample data: Maison Relais, shop, supermarket, logistics
 src/backend.ts       Supabase connection + an offline demo with the same rules
 src/store.tsx        app state and actions
-src/screens/         sign-in, structures, 5 tabs, forms, receipt and scan screens
+src/screens/         sign-in, structures, tabs (incl. tills, stock, deliveries, invoices), forms, scanners
 supabase/            database (SQL), receipt storage, AI functions (read-receipt, ask-clara)
 tests/               unit tests of the money logic
 docs/screenshots/    screens from the test run
@@ -28,13 +53,13 @@ docs/screenshots/    screens from the test run
    ```
 3. On your iPhone or Android phone, install the free **Expo Go** app (App Store / Google Play).
 4. Scan the QR code shown in Terminal: on iPhone with the Camera app, on Android from inside Expo Go.
-5. Tap **Essayer la démo (sans compte)**. You get the whole app with sample data, kept only on that phone.
+5. Tap **Essayer la démo (sans compte)** and pick an example (Maison Relais, shop, supermarket or logistics). You get the whole app with sample data, kept only on that phone.
 
 Your phone and computer must be on the same Wi-Fi. If they can't see each other, use `npx expo start --tunnel`.
 
 ## 2. Connect the real backend (shared by the whole team)
 
-1. Set up Supabase once, following **Part A** of `supabase/SETUP.md`: create the project in Frankfurt, run the 2 SQL files, set up the e-mail code, deploy the 2 functions, add the Anthropic key.
+1. Set up Supabase once, following **Part A** of `supabase/SETUP.md`: create the project in Frankfurt, run the 3 SQL files, set up the e-mail code, deploy the 2 functions, add the Anthropic key.
 2. Copy `.env.example` to `.env` and paste your **Project URL** and **anon key**.
 3. Restart: `npx expo start`. The app now shows the e-mail sign-in.
 4. Sign in, create your structure, then in **⚙︎ Réglages** set the budget and limit per advance and invite your team:

@@ -37,10 +37,10 @@ export function Clara() {
             <Text style={s.mut}>{t('as_intro')}</Text>
           </View>
         </View>
-        <Bubble text={t('as_hello')} mine={false} />
+        <Bubble text={st.tb('as_hello')} mine={false} />
         {st.clara.map((m, i) => <Bubble key={i} text={m.content} mine={m.role === 'user'} />)}
         {busy ? <Bubble text={t('as_thinking')} mine={false} /> : null}
-        {st.clara.length === 0 ? [1, 2, 3, 4, 5].map((i) => <Btn key={i} small title={t('chip' + i)} onPress={() => send(t('chip' + i))} style={{ alignSelf: 'flex-start', backgroundColor: C.chip, borderWidth: 0 }} />) : null}
+        {st.clara.length === 0 ? [1, 2, 3, 4, 5].map((i) => <Btn key={i} small title={st.tb('chip' + i)} onPress={() => send(st.tb('chip' + i))} style={{ alignSelf: 'flex-start', backgroundColor: C.chip, borderWidth: 0 }} />) : null}
       </ScrollView>
       <View style={[s.row, { padding: 10, borderTopWidth: 1, borderTopColor: C.line }]}>
         <TextInput value={q} onChangeText={setQ} placeholder={t('as_ph')} multiline style={[s.input, { flex: 1, maxHeight: 110 }]} accessibilityLabel={t('as_ph')} />

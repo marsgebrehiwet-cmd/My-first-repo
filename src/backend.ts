@@ -3,13 +3,20 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { decode } from 'base64-arraybuffer';
 import { Lang, normCode, r2, today } from './i18n';
-import { Receipt, Role, Structure, Tx, balance, live, settleMath } from './ledger';
+import { BusinessType, DEFAULT_LIMITS, DEFAULT_MODULES } from './business';
+import { Receipt, Role, Structure, Tx, balance, live, openCod, openShifts, settleMath, shiftMath, shiftOuts } from './ledger';
+import { DemoBook, demoBooks } from './demo';
+import { Product, StockMove, qtyOf } from './stock';
 
 export type NewTx = Partial<Tx> & Pick<Tx, 'structure_id' | 'type' | 'date'>;
 export type Member = { structure_id: string; user_id: string; role: Role };
 export type Invite = { id: string; email: string; role: Role; accepted_at: string | null };
 export type AIRead = { total: number | null; date: string | null; vendor: string | null; receipt_no: string | null; items: string[] };
 export type ClaraMsg = { role: 'user' | 'assistant'; content: string };
+export type Book = { structure: Structure; tx: Tx[]; receipts: Receipt[]; products: Product[]; moves: StockMove[] };
+export type SettingsPatch = Pick<Structure, 'name' | 'stale_days' | 'budget' | 'cap'> & Partial<Pick<Structure, 'business_type' | 'modules' | 'cash_limit' | 'refund_limit' | 'short_tolerance'>>;
+export type NewProduct = Partial<Product> & Pick<Product, 'structure_id' | 'name'>;
+export type NewMove = Omit<StockMove, 'id' | 'voided' | 'void_reason' | 'created_by' | 'created_at' | 'expected' | 'diff'>;
 
 /** Everything the app needs from a server. Two implementations: Supabase (real) and Demo (offline). */
 export interface Backend {
@@ -20,13 +27,17 @@ export interface Backend {
   signOut(): Promise<void>;
   acceptInvites(): Promise<void>;
   myStructures(userId: string): Promise<{ structures: Structure[]; roles: Record<string, Role> }>;
-  createStructure(name: string): Promise<string>;
-  loadBook(sid: string): Promise<{ structure: Structure; tx: Tx[]; receipts: Receipt[] }>;
+  createStructure(name: string, type: BusinessType): Promise<string>;
+  loadBook(sid: string): Promise<Book>;
   insertTx(n: NewTx): Promise<string>;
-  settle(id: string, p: { settle_date: string; spent: number; change_returned: number; note: string | null }): Promise<void>;
+  /** Closes an open entry: settles an advance, closes a till shift, hands in delivery cash or pays a supplier invoice. */
+  settle(id: string, p: Partial<Tx>): Promise<void>;
+  saveProduct(p: NewProduct): Promise<string>;
+  insertMove(m: NewMove): Promise<string>;
+  voidMove(id: string, reason: string): Promise<void>;
   setReceiptNo(id: string, receiptNo: string): Promise<void>;
   voidTx(id: string, reason: string): Promise<void>;
-  saveSettings(sid: string, s: Pick<Structure, 'name' | 'stale_days' | 'budget' | 'cap'>): Promise<void>;
+  saveSettings(sid: string, s: SettingsPatch): Promise<void>;
   people(sid: string): Promise<{ members: Member[]; invites: Invite[] }>;
   invite(sid: string, email: string, role: Role): Promise<void>;
   uploadReceipt(sid: string, base64: string, contentType: string, person: string | null): Promise<Receipt>;
@@ -54,7 +65,8 @@ export class BackendError extends Error {
 }
 const fail = (e: { message?: string; code?: string } | null): never => {
   const m = `${e?.message ?? ''} ${e?.code ?? ''}`;
-  const code = /gap_needs_note/.test(m) ? 'e_gapnote' : /count_needs_note/.test(m) ? 'e_countnote' : /person_check/.test(m) ? 'e_name'
+  const code = /gap_needs_note/.test(m) ? 'e_gapnote' : /count_needs_note|shift_needs_note|cod_needs_note/.test(m) ? 'e_countnote' : /person_check/.test(m) ? 'e_name'
+    : /refund_needs_reason/.test(m) ? 'e_reason' : /till_already_open/.test(m) ? 'e_till_open' : /products_barcode|23505/.test(m) ? 'e_barcode_dup' : /not_enough_stock/.test(m) ? 'e_stock_low' : /bill_needs_method/.test(m) ? 'err_save'
     : /row-level security|42501|permission denied/.test(m) ? 'err_perm' : 'err_save';
   throw new BackendError(code);
 };
@@ -92,19 +104,42 @@ export class SupabaseBackend implements Backend {
     for (const x of (m.data ?? []) as Member[]) roles[x.structure_id] = x.role;
     return { structures: (s.data ?? []) as Structure[], roles };
   }
-  async createStructure(name: string) {
-    const { data, error } = await this.sb.rpc('create_structure', { p_name: name.trim() });
+  async createStructure(name: string, type: BusinessType) {
+    const { data, error } = await this.sb.rpc('create_structure_typed', { p_name: name.trim(), p_type: type });
     if (error) fail(error);
     return data as string;
   }
-  async loadBook(sid: string) {
-    const [st, tx, rc] = await Promise.all([
+  async loadBook(sid: string): Promise<Book> {
+    const [st, tx, rc, pr, mv] = await Promise.all([
       this.sb.from('structures').select('*').eq('id', sid).single(),
-      this.sb.from('transactions').select('*').eq('structure_id', sid).order('created_at').limit(5000),
+      this.sb.from('transactions').select('*').eq('structure_id', sid).order('created_at').limit(10000),
       this.sb.from('receipts').select('*').eq('structure_id', sid).order('uploaded_at', { ascending: false }).limit(5000),
+      this.sb.from('products').select('*').eq('structure_id', sid).order('name').limit(5000),
+      this.sb.from('stock_moves').select('*').eq('structure_id', sid).order('created_at').limit(20000),
     ]);
     if (st.error || tx.error || rc.error) fail(st.error ?? tx.error ?? rc.error);
-    return { structure: st.data as Structure, tx: (tx.data ?? []) as Tx[], receipts: (rc.data ?? []) as Receipt[] };
+    const num = (v: unknown) => (v == null ? v : Number(v));
+    const txs = ((tx.data ?? []) as Tx[]).map((x) => ({ ...x, amount: num(x.amount), given: num(x.given), spent: num(x.spent), change_returned: num(x.change_returned), reimb: num(x.reimb), gap: num(x.gap), counted: num(x.counted), expected: num(x.expected), diff: num(x.diff), card: num(x.card), drops: num(x.drops) }) as Tx);
+    const products = ((pr.data ?? []) as Product[]).map((p) => ({ ...p, cost: Number(p.cost), price: Number(p.price), min_qty: Number(p.min_qty) }));
+    const moves = ((mv.data ?? []) as StockMove[]).map((m) => ({ ...m, qty: Number(m.qty), invoiced_qty: num(m.invoiced_qty), unit_cost: num(m.unit_cost), counted: num(m.counted), expected: num(m.expected), diff: num(m.diff) }) as StockMove);
+    return { structure: st.data as Structure, tx: txs, receipts: (rc.data ?? []) as Receipt[], products, moves };
+  }
+  async saveProduct(p: NewProduct) {
+    const id = p.id ?? uuid();
+    const row = { id, structure_id: p.structure_id, name: p.name.trim(), sku: p.sku || null, barcode: p.barcode || null, unit: p.unit || null, cost: p.cost ?? 0, price: p.price ?? 0, min_qty: p.min_qty ?? 0, active: p.active !== false };
+    const { error } = p.id ? await this.sb.from('products').update(row).eq('id', id) : await this.sb.from('products').insert(row);
+    if (error) fail(error);
+    return id;
+  }
+  async insertMove(m: NewMove) {
+    const id = uuid();
+    const { error } = await this.sb.from('stock_moves').insert({ ...m, id });
+    if (error) fail(error);
+    return id;
+  }
+  async voidMove(id: string, reason: string) {
+    const { error } = await this.sb.from('stock_moves').update({ voided: true, void_reason: reason }).eq('id', id);
+    if (error) fail(error);
   }
   async insertTx(n: NewTx) {
     const id = uuid();
@@ -112,8 +147,8 @@ export class SupabaseBackend implements Backend {
     if (error) fail(error);
     return id;
   }
-  async settle(id: string, p: { settle_date: string; spent: number; change_returned: number; note: string | null }) {
-    const { error } = await this.sb.from('transactions').update({ status: 'settled', ...p }).eq('id', id);
+  async settle(id: string, p: Partial<Tx>) {
+    const { error } = await this.sb.from('transactions').update({ ...p, status: 'settled' }).eq('id', id);
     if (error) fail(error);
   }
   async setReceiptNo(id: string, receiptNo: string) {
@@ -124,7 +159,7 @@ export class SupabaseBackend implements Backend {
     const { error } = await this.sb.from('transactions').update({ voided: true, void_reason: reason }).eq('id', id);
     if (error) fail(error);
   }
-  async saveSettings(sid: string, s: Pick<Structure, 'name' | 'stale_days' | 'budget' | 'cap'>) {
+  async saveSettings(sid: string, s: SettingsPatch) {
     const { error } = await this.sb.from('structures').update(s).eq('id', sid);
     if (error) fail(error);
   }
@@ -188,102 +223,151 @@ export class SupabaseBackend implements Backend {
   }
 }
 
+
 // ---------------------------------------------------------------- Demo (offline, same rules as the database)
-const DEMO_SID = 'demo-structure';
 export class DemoBackend implements Backend {
   readonly demo = true;
-  private structure: Structure = { id: DEMO_SID, name: 'Maison Relais (démo)', stale_days: 7, budget: 600, cap: 150 };
-  private tx: Tx[] = [];
-  private receipts: Receipt[] = [];
+  private books: DemoBook[];
   private images = new Map<string, string>();
   private clock = 0;
 
-  constructor() {
-    const t = today();
-    const d = (n: number) => { const x = new Date(Date.parse(t) - n * 864e5); return x.toISOString().slice(0, 10); };
-    const base = { structure_id: DEMO_SID, voided: false } as const;
-    const mk = (x: Partial<Tx>) => this.tx.push({ ...base, id: uuid(), created_at: this.stamp(), ...x } as Tx);
-    mk({ type: 'topup', date: d(20), amount: 500, note: 'Fonds de caisse' });
-    mk({ type: 'advance', date: d(14), person: 'SO', activity: 'Bricolage feuilles, groupe Lilas', cat: 'craft', given: 60, status: 'settled', settle_date: d(12), spent: 54.2, change_returned: 5.8, reimb: 0, gap: 0, receipt_no: 'ACT-4471' });
-    mk({ type: 'advance', date: d(10), person: 'KE', activity: 'Sortie zoo', cat: 'outing', given: 80, status: 'settled', settle_date: d(9), spent: 72.5, change_returned: 3, reimb: 0, gap: 4.5, receipt_no: 'ZOO-118', note: 'Pièces perdues dans le bus' });
-    mk({ type: 'reimburse', date: d(8), person: 'AN', activity: 'Fruits pour le goûter', cat: 'food', amount: 23.9 });
-    mk({ type: 'advance', date: d(9), person: 'TO', activity: 'Décorations de Noël', cat: 'craft', given: 100, status: 'open' });
-    mk({ type: 'advance', date: d(1), person: 'SI', activity: 'Cupcakes', cat: 'food', given: 50, status: 'open' });
-    this.receipts.push({ id: uuid(), structure_id: DEMO_SID, storage_path: 'demo/1.jpg', content_type: 'image/jpeg', name: 'demo', person: 'AN', total: null, date: null, vendor: null, receipt_no: null, items: [], ai_read: false, linked_tx: null, voided: false, uploaded_at: this.stamp() });
-  }
+  constructor() { this.books = demoBooks(() => this.stamp(), uuid); }
   private stamp() { this.clock++; return new Date(Date.UTC(2026, 0, 1) + this.clock * 1000).toISOString(); }
-  private find(id: string) { const x = this.tx.find((t) => t.id === id); if (!x) throw new BackendError('err_save'); return x; }
+  private book(sid: string) { const b = this.books.find((x) => x.structure.id === sid); if (!b) throw new BackendError('err_save'); return b; }
+  private bookOfTx(id: string) { const b = this.books.find((x) => x.tx.some((t) => t.id === id)); if (!b) throw new BackendError('err_save'); return b; }
+  private bookOfReceipt(id: string) { const b = this.books.find((x) => x.receipts.some((r) => r.id === id)); if (!b) throw new BackendError('err_save'); return b; }
+  private find(id: string) { return this.bookOfTx(id).tx.find((t) => t.id === id)!; }
 
   async currentUser() { return { id: 'demo-user', email: 'demo@caisse-claire.lu' }; }
   async sendCode() {}
   async verify() { return { id: 'demo-user', email: 'demo@caisse-claire.lu' }; }
   async signOut() {}
   async acceptInvites() {}
-  async myStructures() { return { structures: [this.structure], roles: { [DEMO_SID]: 'admin' as Role } }; }
-  async createStructure() { return DEMO_SID; }
-  async loadBook() { return { structure: { ...this.structure }, tx: this.tx.map((x) => ({ ...x })), receipts: this.receipts.map((r) => ({ ...r })) }; }
+  async myStructures() {
+    const roles: Record<string, Role> = {};
+    for (const b of this.books) roles[b.structure.id] = 'admin';
+    return { structures: this.books.map((b) => ({ ...b.structure })), roles };
+  }
+  async createStructure(name: string, type: BusinessType) {
+    const id = uuid();
+    this.books.push({ structure: { id, name: name.trim(), stale_days: 7, business_type: type, modules: DEFAULT_MODULES[type], ...DEFAULT_LIMITS[type] }, tx: [], receipts: [], products: [], moves: [] });
+    return id;
+  }
+  async loadBook(sid: string): Promise<Book> {
+    const b = this.book(sid);
+    return { structure: { ...b.structure }, tx: b.tx.map((x) => ({ ...x })), receipts: b.receipts.map((r) => ({ ...r })), products: b.products.map((p) => ({ ...p })), moves: b.moves.map((m) => ({ ...m })) };
+  }
   async insertTx(n: NewTx) {
+    const b = this.book(n.structure_id);
     if (n.person && !/^[A-Z0-9À-Ý._-]{1,8}$/.test(n.person)) throw new BackendError('e_name');
     const x = { ...n, id: uuid(), voided: false, created_at: this.stamp() } as Tx;
-    if (x.type === 'advance') x.status = 'open';
+    if (['advance', 'shift', 'cod', 'bill'].includes(x.type)) x.status = 'open';
     if (x.type === 'count') {
       x.diff = r2((x.counted ?? 0) - (x.expected ?? 0));
       if (Math.abs(x.diff) > 0.004 && !x.note) throw new BackendError('e_countnote');
     }
-    this.tx.push(x);
+    if (x.type === 'refund' && !x.note) throw new BackendError('e_reason');
+    if (x.type === 'shift' && openShifts(b.tx).some((y) => y.activity === x.activity)) throw new BackendError('e_till_open');
+    b.tx.push(x);
     return x.id;
   }
-  async settle(id: string, p: { settle_date: string; spent: number; change_returned: number; note: string | null }) {
+  async settle(id: string, p: Partial<Tx>) {
+    const b = this.bookOfTx(id);
     const x = this.find(id);
     if (x.status === 'settled') throw new BackendError('err_save');
-    const m = settleMath(x.given ?? 0, p.spent, p.change_returned);
-    if (Math.abs(m.gap) > 0.004 && !p.note) throw new BackendError('e_gapnote');
-    Object.assign(x, { status: 'settled', settle_date: p.settle_date, spent: p.spent, note: p.note ?? x.note, ...m, settled_by: 'demo-user' });
+    const tol = Math.max(b.structure.short_tolerance ?? 0, 0.004);
+    if (x.type === 'advance') {
+      const m = settleMath(x.given ?? 0, p.spent ?? 0, p.change_returned ?? 0);
+      if (Math.abs(m.gap) > 0.004 && !p.note) throw new BackendError('e_gapnote');
+      Object.assign(x, { settle_date: p.settle_date, spent: p.spent, note: p.note ?? x.note, ...m });
+    } else if (x.type === 'shift') {
+      const m = shiftMath(x.given ?? 0, p.amount ?? 0, shiftOuts(b.tx, x.id), p.drops ?? 0, p.counted ?? 0);
+      if (Math.abs(m.diff) > tol && !p.note) throw new BackendError('e_countnote');
+      Object.assign(x, { settle_date: p.settle_date, amount: p.amount, card: p.card ?? 0, drops: p.drops ?? 0, counted: p.counted, note: p.note ?? x.note, ...m });
+    } else if (x.type === 'cod') {
+      const diff = r2((p.counted ?? 0) - (x.amount ?? 0));
+      if (Math.abs(diff) > 0.004 && !p.note) throw new BackendError('e_countnote');
+      Object.assign(x, { settle_date: p.settle_date, counted: p.counted, expected: x.amount, diff, note: p.note ?? x.note });
+    } else if (x.type === 'bill') {
+      if (p.method !== 'cash' && p.method !== 'bank') throw new BackendError('err_save');
+      Object.assign(x, { settle_date: p.settle_date, method: p.method, note: p.note ?? x.note });
+    } else throw new BackendError('err_save');
+    Object.assign(x, { status: 'settled', settled_by: 'demo-user' });
+    if (p.receipt_no) x.receipt_no = p.receipt_no;
+  }
+  async saveProduct(p: NewProduct) {
+    const b = this.book(p.structure_id);
+    if (p.barcode && b.products.some((y) => y.barcode === p.barcode && y.id !== p.id)) throw new BackendError('e_barcode_dup');
+    const cur = p.id ? b.products.find((y) => y.id === p.id) : undefined;
+    if (cur) { Object.assign(cur, { ...p, name: p.name.trim() }); return cur.id; }
+    const row: Product = { id: uuid(), structure_id: p.structure_id, name: p.name.trim(), sku: p.sku || null, barcode: p.barcode || null, unit: p.unit || null, cost: p.cost ?? 0, price: p.price ?? 0, min_qty: p.min_qty ?? 0, active: true, created_at: this.stamp() };
+    b.products.push(row);
+    return row.id;
+  }
+  async insertMove(m: NewMove) {
+    const b = this.book(m.structure_id);
+    if (m.person && !/^[A-Z0-9À-Ý._-]{1,8}$/.test(m.person)) throw new BackendError('e_name');
+    const onHand = qtyOf(b.moves, m.product_id);
+    const row: StockMove = { ...m, id: uuid(), voided: false, created_at: this.stamp() };
+    if (m.kind === 'out' && m.qty > onHand + 0.0005) throw new BackendError('e_stock_low');
+    if (m.kind === 'count') { row.expected = onHand; row.diff = Math.round(((m.counted ?? 0) - onHand) * 1000) / 1000; row.qty = m.counted ?? 0; }
+    b.moves.push(row);
+    return row.id;
+  }
+  async voidMove(id: string, reason: string) {
+    for (const b of this.books) { const m = b.moves.find((y) => y.id === id); if (m) { m.voided = true; m.void_reason = reason; return; } }
   }
   async setReceiptNo(id: string, n: string) { this.find(id).receipt_no = n; }
   async voidTx(id: string, reason: string) { Object.assign(this.find(id), { voided: true, void_reason: reason }); }
-  async saveSettings(_sid: string, s: Pick<Structure, 'name' | 'stale_days' | 'budget' | 'cap'>) { Object.assign(this.structure, s); }
-  async people() { return { members: [{ structure_id: DEMO_SID, user_id: 'demo-user', role: 'admin' as Role }], invites: [] }; }
+  async saveSettings(sid: string, s: SettingsPatch) { Object.assign(this.book(sid).structure, s); }
+  async people(sid: string) { return { members: [{ structure_id: sid, user_id: 'demo-user', role: 'admin' as Role }], invites: [] }; }
   async invite() {}
   async uploadReceipt(sid: string, base64: string, contentType: string, person: string | null) {
     const id = uuid();
     const r: Receipt = { id, structure_id: sid, storage_path: `demo/${id}.jpg`, content_type: contentType, name: 'photo.jpg', person: person ? normCode(person) : null, items: [], ai_read: false, linked_tx: null, voided: false, uploaded_at: this.stamp() };
     this.images.set(r.storage_path, `data:${contentType};base64,${base64}`);
-    this.receipts.unshift(r);
+    this.book(sid).receipts.unshift(r);
     return { ...r };
   }
   async readReceipt(id: string) {
-    const r = this.receipts.find((x) => x.id === id);
-    if (!r || r.storage_path !== 'demo/1.jpg') throw new BackendError('ai_na');
-    Object.assign(r, { ai_read: true, total: 23.9, date: this.tx.find((x) => x.person === 'AN')?.date ?? today(), vendor: 'Delhaize', receipt_no: 'DLH-2210', items: ['Clémentines', 'Pommes', 'Bananes'] });
+    const b = this.bookOfReceipt(id);
+    const r = b.receipts.find((x) => x.id === id)!;
+    if (!r.storage_path.startsWith('demo/sample')) throw new BackendError('ai_na');
+    const ai = (r as Receipt & { demo_ai?: Partial<Receipt> }).demo_ai ?? {};
+    Object.assign(r, { ai_read: true, ...ai });
     return { total: r.total ?? null, date: r.date ?? null, vendor: r.vendor ?? null, receipt_no: r.receipt_no ?? null, items: r.items ?? [] };
   }
-  async saveReceipt(r: Receipt) { const x = this.receipts.find((y) => y.id === r.id); if (x) Object.assign(x, { date: r.date, total: r.total, vendor: r.vendor, receipt_no: r.receipt_no, person: r.person ? normCode(r.person) : null }); }
+  async saveReceipt(r: Receipt) { const x = this.bookOfReceipt(r.id).receipts.find((y) => y.id === r.id); if (x) Object.assign(x, { date: r.date, total: r.total, vendor: r.vendor, receipt_no: r.receipt_no, person: r.person ? normCode(r.person) : null }); }
   async link(receiptId: string, txId: string) {
-    for (const r of this.receipts) if (r.linked_tx === txId) r.linked_tx = null;
-    const r = this.receipts.find((y) => y.id === receiptId); const x = this.find(txId);
-    if (!r) throw new BackendError('err_save');
+    const b = this.bookOfReceipt(receiptId);
+    for (const r of b.receipts) if (r.linked_tx === txId) r.linked_tx = null;
+    const r = b.receipts.find((y) => y.id === receiptId)!; const x = this.find(txId);
     r.linked_tx = txId; x.receipt_id = receiptId; x.receipt_no = x.receipt_no || r.receipt_no;
   }
   async unlink(receiptId: string) {
-    for (const x of this.tx) if (x.receipt_id === receiptId) x.receipt_id = null;
-    const r = this.receipts.find((y) => y.id === receiptId); if (r) r.linked_tx = null;
+    const b = this.bookOfReceipt(receiptId);
+    for (const x of b.tx) if (x.receipt_id === receiptId) x.receipt_id = null;
+    const r = b.receipts.find((y) => y.id === receiptId); if (r) r.linked_tx = null;
   }
   async removeReceipt(id: string) {
-    const r = this.receipts.find((y) => y.id === id);
+    const r = this.bookOfReceipt(id).receipts.find((y) => y.id === id);
     if (r?.linked_tx) throw new BackendError('err_save');
     if (r) r.voided = true;
   }
   async imageUrl(r: Receipt) { return this.images.get(r.storage_path) ?? null; }
-  async askClara(_sid: string, lang: Lang) {
+  async askClara(sid: string, lang: Lang) {
     const { I18n } = await import('./i18n');
     const l = new I18n(lang);
-    const open = live(this.tx).filter((x) => x.type === 'advance' && x.status !== 'settled');
-    const gaps = live(this.tx).filter((x) => (x.gap ?? 0) > 0.004);
-    return [l.t('clara_demo'), '',
-      `- ${l.t('bal_label')}: ${l.eur(balance(this.tx))}`,
-      `- ${l.t('h_open')}: ${open.map((x) => `${x.person} ${l.eur(x.given ?? 0)}`).join(', ') || '0'}`,
-      `- ${l.t('th_gapc')}: ${gaps.map((x) => `${x.person} ${l.eur(x.gap ?? 0)}`).join(', ') || '0'}`].join('\n');
+    const b = this.book(sid);
+    const open = live(b.tx).filter((x) => x.type === 'advance' && x.status !== 'settled');
+    const gaps = live(b.tx).filter((x) => (x.gap ?? 0) > 0.004 || ((x.type === 'shift' || x.type === 'cod') && (x.diff ?? 0) < -0.004));
+    const lines = [l.t('clara_demo'), '', `- ${l.t('bal_label')}: ${l.eur(balance(b.tx))}`];
+    if (open.length) lines.push(`- ${l.t('h_open')}: ${open.map((x) => `${x.person} ${l.eur(x.given ?? 0)}`).join(', ')}`);
+    const sh = openShifts(b.tx), cod = openCod(b.tx);
+    if (sh.length) lines.push(`- ${l.t('h_open_shifts')}: ${sh.map((x) => `${x.activity} (${x.person})`).join(', ')}`);
+    if (cod.length) lines.push(`- ${l.t('h_open_cod')}: ${cod.map((x) => `${x.person} ${l.eur(x.amount ?? 0)}`).join(', ')}`);
+    lines.push(`- ${l.t('th_gapc')}: ${gaps.map((x) => `${x.person} ${l.eur(x.gap ?? -(x.diff ?? 0))}`).join(', ') || '0'}`);
+    return lines.join('\n');
   }
   async saveLang() {}
 }

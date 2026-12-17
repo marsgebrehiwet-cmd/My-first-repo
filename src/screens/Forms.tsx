@@ -1,36 +1,36 @@
 import React, { useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { amountText, isDate, looksLikeName, normCode, parseAmount, r2, today } from '../i18n';
-import { Receipt, Tx, balance, codes, liveReceipts, settleMath } from '../ledger';
-import { useStore } from '../store';
+import { Receipt, Tx, balance, codes, liveReceipts, modsOf, settleMath, typeOf } from '../ledger';
+import { Sheet as SheetT, useStore } from '../store';
 import { Btn, C, Card, Field, Select, Sheet, Tag, s } from '../ui';
-import { LangSwitch } from './Start';
+import { LangSwitch, TypePicker } from './Start';
+import { BusinessType, CATEGORIES, DEFAULT_LIMITS, DEFAULT_MODULES, Module, MODULES } from '../business';
 
-const CATS = ['food', 'craft', 'outing', 'transport', 'hygiene', 'other'];
-
-function useSave() {
+export function useSave() {
   const st = useStore();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const run = async (f: () => Promise<string | null | void>) => {
+  /** Runs a save; on success the sheet closes, or moves on to `next`. */
+  const run = async (f: () => Promise<string | null | void>, next: SheetT | null = null) => {
     setError(null); setBusy(true);
-    try { const problem = await f(); if (problem) setError(problem); else st.setSheet(null); }
+    try { const problem = await f(); if (problem) setError(problem); else st.setSheet(next); }
     catch (e) { setError(st.errorText(e)); }
     finally { setBusy(false); }
   };
   return { busy, error, run };
 }
 
-function Err({ text }: { text: string | null }) {
+export function Err({ text }: { text: string | null }) {
   return text ? <Text style={{ color: C.red, fontWeight: '600', marginBottom: 10 }} accessibilityLiveRegion="polite">{text}</Text> : null;
 }
 
-function CodeInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function CodeInput({ value, onChange, label }: { value: string; onChange: (v: string) => void; label?: string }) {
   const st = useStore();
   const known = codes(st.tx).filter((c) => !value || c.startsWith(normCode(value))).slice(0, 8);
   return (
     <View>
-      <Field label={st.t('f_code')} value={value} onChange={onChange} upper hint={st.t('f_code_hint')} />
+      <Field label={label ?? st.tb('f_code')} value={value} onChange={onChange} upper hint={st.t('f_code_hint')} />
       {known.length && !known.includes(normCode(value)) ? (
         <View style={[s.row, { flexWrap: 'wrap', marginTop: -6, marginBottom: 12, gap: 6 }]}>
           {known.map((c) => <Pressable key={c} accessibilityRole="button" onPress={() => onChange(c)} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: C.chip }}><Text style={{ fontWeight: '700' }}>{c}</Text></Pressable>)}
@@ -40,12 +40,12 @@ function CodeInput({ value, onChange }: { value: string; onChange: (v: string) =
   );
 }
 
-function CatSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function CatSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const st = useStore();
-  return <Select label={st.t('f_cat')} value={value} onChange={onChange} options={CATS.map((c) => ({ value: c, label: st.t('cat_' + c) }))} />;
+  return <Select label={st.t('f_cat')} value={value} onChange={onChange} options={CATEGORIES[st.btype].map((c) => ({ value: c, label: st.t('cat_' + c) }))} />;
 }
 
-function ReceiptPick({ code, value, onChange }: { code: string; value: Receipt | undefined; onChange: (r: Receipt | undefined) => void }) {
+export function ReceiptPick({ code, value, onChange }: { code: string; value: Receipt | undefined; onChange: (r: Receipt | undefined) => void }) {
   const st = useStore();
   const { t, l } = st;
   const c = normCode(code);
@@ -85,7 +85,7 @@ export function AdvanceForm() {
   const [date, setDate] = useState(today());
   const [amount, setAmount] = useState('');
   const [code, setCode] = useState('');
-  const [cat, setCat] = useState('food');
+  const [cat, setCat] = useState(CATEGORIES[st.btype][0]);
   const [activity, setActivity] = useState('');
   const [note, setNote] = useState('');
   return (
@@ -154,7 +154,7 @@ export function ReimburseForm({ preset }: { preset?: Receipt }) {
   const [date, setDate] = useState(preset?.date ?? today());
   const [amount, setAmount] = useState(amountText(preset?.total));
   const [code, setCode] = useState(preset?.person ?? '');
-  const [cat, setCat] = useState('food');
+  const [cat, setCat] = useState(CATEGORIES[st.btype][0]);
   const [activity, setActivity] = useState(preset?.vendor ? preset.vendor + (preset.items?.length ? ': ' + preset.items.slice(0, 3).join(', ') : '') : '');
   const [receipt, setReceipt] = useState<Receipt | undefined>(preset);
   const [receiptNo, setReceiptNo] = useState(preset?.receipt_no ?? '');
@@ -247,6 +247,11 @@ export function SettingsForm() {
   const [stale, setStale] = useState(String(cur.stale_days));
   const [budget, setBudget] = useState(amountText(cur.budget));
   const [cap, setCap] = useState(amountText(cur.cap));
+  const [btype, setBtype] = useState<BusinessType>(typeOf(cur));
+  const [mods, setMods] = useState<Module[]>(modsOf(cur));
+  const [cashLimit, setCashLimit] = useState(amountText(cur.cash_limit ?? 0));
+  const [refundLimit, setRefundLimit] = useState(amountText(cur.refund_limit ?? 0));
+  const [tol, setTol] = useState(amountText(cur.short_tolerance ?? 0));
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'admin' | 'contributor' | 'viewer'>('contributor');
   const [info, setInfo] = useState<string | null>(null);
@@ -261,7 +266,28 @@ export function SettingsForm() {
           <Field label={t('f_stale')} value={stale} onChange={setStale} keyboard="number-pad" />
           <Field label={t('f_budget')} value={budget} onChange={setBudget} money />
           <Field label={t('f_cap')} value={cap} onChange={setCap} money />
-          <Btn title={t('ok_save')} kind="primary" onPress={() => tryIt(() => st.saveSettings({ name: name.trim() || 'Maison Relais', stale_days: Math.min(90, Math.max(1, parseInt(stale, 10) || 7)), budget: parseAmount(budget) ?? 0, cap: parseAmount(cap) ?? 0 }), t('done'))} />
+          <Field label={t('f_cash_limit')} value={cashLimit} onChange={setCashLimit} money hint={t('cash_limit_hint')} />
+          {mods.includes('tills') ? (
+            <>
+              <Field label={t('f_refund_limit')} value={refundLimit} onChange={setRefundLimit} money hint={t('refund_limit_hint')} />
+              <Field label={t('f_tolerance')} value={tol} onChange={setTol} money hint={t('tolerance_hint')} />
+            </>
+          ) : null}
+          <Btn title={t('ok_save')} kind="primary" onPress={() => tryIt(() => st.saveSettings({ name: name.trim() || cur.name, stale_days: Math.min(90, Math.max(1, parseInt(stale, 10) || 7)), budget: parseAmount(budget) ?? 0, cap: parseAmount(cap) ?? 0,
+            business_type: btype, modules: mods.length ? mods : ['advances'], cash_limit: parseAmount(cashLimit) ?? 0, refund_limit: parseAmount(refundLimit) ?? 0, short_tolerance: parseAmount(tol) ?? 0 }), t('done'))} />
+        </Card>
+      ) : null}
+      {st.isAdmin ? (
+        <Card title={t('h_business')}>
+          <TypePicker value={btype} onChange={(b) => { setBtype(b); setMods(DEFAULT_MODULES[b]); const d = DEFAULT_LIMITS[b]; setCashLimit(amountText(d.cash_limit)); setRefundLimit(amountText(d.refund_limit)); setTol(amountText(d.short_tolerance)); }} />
+          <Text style={s.label}>{t('h_modules')}</Text>
+          {MODULES.map((m) => (
+            <View key={m} style={[s.row, { paddingVertical: 4 }]}>
+              <Switch value={mods.includes(m)} onValueChange={(v) => setMods((x) => (v ? [...x, m] : x.filter((y) => y !== m)))} accessibilityLabel={t('mod_' + m)} />
+              <View style={{ flex: 1 }}><Text style={{ fontWeight: '700' }}>{t('mod_' + m)}</Text><Text style={s.mut}>{t('mod_' + m + '_s')}</Text></View>
+            </View>
+          ))}
+          <Text style={s.mut}>{t('modules_save')}</Text>
         </Card>
       ) : null}
       {st.isAdmin && !st.demo ? (
@@ -277,13 +303,18 @@ export function SettingsForm() {
       {info ? <Text style={{ marginBottom: 12, fontWeight: '600' }}>{info}</Text> : null}
       <Card title={t('privacy_h')}><Text style={s.mut}>{t('privacy_txt')}</Text></Card>
       <View style={{ gap: 10 }}>
-        {st.demo ? <Btn title={t('demo_exit')} onPress={() => { st.setSheet(null); st.leaveDemo(); }} /> : (
+        {st.demo ? (
+          <>
+            <Btn title={t('switch_st')} onPress={() => { st.setSheet(null); st.leaveStructure(); }} />
+            <Btn title={t('demo_exit')} onPress={() => { st.setSheet(null); st.leaveDemo(); }} />
+          </>
+        ) : (
           <>
             <Btn title={t('switch_st')} onPress={() => { st.setSheet(null); st.leaveStructure(); }} />
             <Btn title={t('signout')} kind="danger" onPress={() => { st.setSheet(null); st.signOut(); }} />
           </>
         )}
-        <Text style={[s.mut, { textAlign: 'center' }]}>{st.user?.email} · {t('version', { v: '1.0' })}</Text>
+        <Text style={[s.mut, { textAlign: 'center' }]}>{st.user?.email} · {t('version', { v: '1.1' })}</Text>
       </View>
     </Sheet>
   );

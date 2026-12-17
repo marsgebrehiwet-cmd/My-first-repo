@@ -2,14 +2,14 @@
   "expo": {
     "name": "Caisse Claire",
     "slug": "caisse-claire",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "lu.caisseclaire.app",
       "supportsTablet": true,
-      "buildNumber": "1",
+      "buildNumber": "2",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -36,7 +36,7 @@
     },
     "android": {
       "package": "lu.caisseclaire.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#c8102e"
@@ -61,9 +61,17 @@
           "photosPermission": "Les photos servent à importer des reçus déjà photographiés.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "L'appareil photo sert à scanner les reçus et les codes-barres des produits.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ]
     ],
-    "description": "Petty-cash book for childcare structures: advances, receipts, change, counts, receipt scanner and AI assistant. FR/LB/DE/EN.",
+    "description": "Cash in and out for any business: Maison Relais, shops, supermarkets, logistics and offices. Advances, tills and shifts, stock with barcodes, supplier invoices, cash on delivery, receipt scanner and AI assistant. FR/LB/DE/EN.",
     "locales": {
       "fr": "./locales/fr.json",
       "de": "./locales/de.json",

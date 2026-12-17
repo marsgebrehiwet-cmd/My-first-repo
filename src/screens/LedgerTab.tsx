@@ -11,6 +11,9 @@ function Checks({ e }: { e: Ev }) {
   const { t, l } = useStore();
   const x = e.t;
   if (e.k === 'adv') return <Tag text={t(x.status === 'settled' ? 'tag_settled' : 'tag_open')} color={x.status === 'settled' ? C.ok : C.amber} />;
+  if (e.k === 'shift') { const d = x.diff ?? 0; return <View style={[s.row, { gap: 6, flexWrap: 'wrap' }]}><Tag text={`${t('z_card')} ${l.eur(x.card ?? 0)}`} />{Math.abs(d) < 0.005 ? <Tag text={t('tag_matched')} color={C.ok} /> : <Tag text={t(d < 0 ? 'tag_short' : 'tag_over', { amt: l.eur(Math.abs(d)) })} color={C.red} />}</View>; }
+  if (e.k === 'cod') { const d = x.diff ?? 0; return Math.abs(d) < 0.005 ? <Tag text={t('tag_matched')} color={C.ok} /> : <Tag text={t('tag_short', { amt: l.eur(Math.abs(d)) })} color={C.red} />; }
+  if (e.k === 'exp' || e.k === 'bill') return <Tag text={t(hasRec(x) ? 'tag_receipt' : 'tag_norec')} color={hasRec(x) ? C.ok : C.red} />;
   if (e.k === 'reimb') return <Tag text={t(hasRec(x) ? 'tag_receipt' : 'tag_norec')} color={hasRec(x) ? C.ok : C.red} />;
   if (e.k === 'count') {
     const d = x.diff ?? 0;
@@ -26,6 +29,8 @@ function Checks({ e }: { e: Ev }) {
   }
   return null;
 }
+
+const kindsOf = (ty: string) => ({ advance: ['adv', 'set'], reimburse: ['reimb'], sale: ['sale'], shift: ['shift'], cod: ['cod'], expense: ['exp'], refund: ['refund'], bill: ['bill'], deposit: ['dep'], withdrawal: ['wd'] } as Record<string, string[]>)[ty] ?? [];
 
 export function LedgerTab() {
   const st = useStore();
@@ -57,7 +62,8 @@ export function LedgerTab() {
         <Btn small title={t('csv')} onPress={exportCsv} />
       </View>
       <MonthPick />
-      <Select label={t('th_mv')} value={type} onChange={setType} options={[['', 'f_all_mv'], ['topup', 'f_topup'], ['adv', 'f_adv'], ['set', 'f_set'], ['reimb', 'f_reimb'], ['count', 'f_count']].map(([v, k]) => ({ value: v, label: t(k) }))} />
+      <Select label={t('th_mv')} value={type} onChange={setType} options={[['', 'f_all_mv'], ['topup', 'f_topup'], ['adv', 'f_adv'], ['set', 'f_set'], ['reimb', 'f_reimb'], ['count', 'f_count'], ['sale', 'mv_sale'], ['shift', 'mv_shift'], ['cod', 'mv_cod'], ['exp', 'mv_exp'], ['refund', 'mv_refund'], ['bill', 'mv_bill'], ['dep', 'mv_dep'], ['wd', 'mv_wd']]
+        .filter(([v]) => !v || ['topup', 'count'].includes(v) || st.tx.some((x) => !x.voided && kindsOf(x.type).includes(v))).map(([v, k]) => ({ value: v, label: t(k) }))} />
       <Select label={t('th_who')} value={code} onChange={setCode} options={[{ value: '', label: t('f_everyone') }, ...codes(st.tx).map((c) => ({ value: c, label: c }))]} />
       <TextInput value={q} onChangeText={setQ} placeholder={t('f_search')} style={[s.input, { marginBottom: 10 }]} accessibilityLabel={t('f_search')} />
       <View style={[s.row, { marginBottom: 12 }]}><Switch value={all} onValueChange={setAll} accessibilityLabel={t('f_allmonths')} /><Text>{t('f_allmonths')}</Text></View>
